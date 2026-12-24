@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose"
 
 const foodListingSchema = new mongoose.Schema({
@@ -56,6 +55,11 @@ const foodListingSchema = new mongoose.Schema({
     imageUrl: {
         type: String,
         default: ""
+    },
+
+    imagePublicId: {
+    type: String,
+    default: "",
     },
 
     status: {

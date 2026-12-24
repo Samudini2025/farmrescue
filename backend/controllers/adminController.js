@@ -2,6 +2,7 @@ import User from "../models/User.js"
 import mongoose from "mongoose"
 import FoodListing from "../models/FoodListing.js"
 import Request from "../models/Request.js"
+import { deleteFromCloudinary } from "../utils/cloudinaryUpload.js"
 
 // Get All Users (Admin)
 export const getAllUsers = async (req, res) => {
@@ -116,7 +117,6 @@ export const getAllFoodListingsAdmin = async (req, res) => {
   }
 };
 
-
 export const deleteFoodListingAdmin = async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
@@ -133,10 +133,16 @@ export const deleteFoodListingAdmin = async (req, res) => {
       });
     }
 
+    // Delete image from Cloudinary
+    if (listing.imagePublicId) {
+      await deleteFromCloudinary(listing.imagePublicId);
+    }
+
+    // Delete food listing from database
     await listing.deleteOne();
 
     res.status(200).json({
-      message: "Food listing deleted successfully by admin",
+      message: "Food listing and image deleted successfully by admin",
     });
 
   } catch (error) {

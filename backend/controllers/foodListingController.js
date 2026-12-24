@@ -1,6 +1,8 @@
-import mongoose from "mongoose"
-import FoodListing from "../models/FoodListing.js"
-
+import mongoose from "mongoose";
+import FoodListing from "../models/FoodListing.js";
+import uploadToCloudinary, {
+  deleteFromCloudinary,
+} from "../utils/cloudinaryUpload.js";
 
 // Create Food Listing
 export const createFoodListing = async (req, res) => {
@@ -15,7 +17,6 @@ export const createFoodListing = async (req, res) => {
       listingType,
       location,
       expiryDate,
-      imageUrl,
     } = req.body;
 
     // Check required fields
@@ -36,7 +37,10 @@ export const createFoodListing = async (req, res) => {
     }
 
     // Validate quantity
-    if (!Number.isFinite(Number(quantity)) || Number(quantity) <= 0) {
+    if (
+      !Number.isFinite(Number(quantity)) ||
+      Number(quantity) <= 0
+    ) {
       return res.status(400).json({
         message: "Quantity must be greater than 0",
       });
@@ -81,6 +85,16 @@ export const createFoodListing = async (req, res) => {
       });
     }
 
+    // Upload image to Cloudinary
+    let uploadedImageUrl = ""
+    let uploadedImagePublicId = ""
+
+    if (req.file) {
+      const uploadResult = await uploadToCloudinary(req.file.buffer);
+      uploadedImageUrl = uploadResult.secure_url;
+      uploadedImagePublicId = uploadResult.public_id;
+    }
+
     // Create new food listing
     const newListing = new FoodListing({
       title: title.trim(),
@@ -92,7 +106,8 @@ export const createFoodListing = async (req, res) => {
       listingType,
       location: location.trim(),
       expiryDate: expiry,
-      imageUrl,
+      imageUrl: uploadedImageUrl,
+      imagePublicId: uploadedImagePublicId,
       farmer: req.user.id,
     });
 
@@ -111,6 +126,7 @@ export const createFoodListing = async (req, res) => {
     });
   }
 };
+
 
 // Get All Available Food Listings with Search and Filters
 export const getAllFoodListings = async (req, res) => {
@@ -161,7 +177,7 @@ export const getAllFoodListings = async (req, res) => {
 
 
     const listings = await FoodListing.find(filter)
-      .populate("farmer", "name location")
+      .populate("farmer", "name address")
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit);
@@ -189,7 +205,9 @@ export const getMyFoodListings = async (req, res) => {
   try {
     const listings = await FoodListing.find({
       farmer: req.user.id,
-    }).sort({ createdAt: -1 });
+    })
+    .populate("farmer", "name email phone address")
+    .sort({ createdAt: -1 });
 
     res.status(200).json({
       message: "Your food listings retrieved successfully",
@@ -214,7 +232,7 @@ export const getFoodListingById = async (req, res) => {
       });
     }
     const listing = await FoodListing.findById(req.params.id)
-      .populate("farmer", "name location phone");
+      .populate("farmer", "name address phone");
 
     if (!listing) {
       return res.status(404).json({
@@ -273,7 +291,6 @@ export const updateFoodListing = async (req, res) => {
       "listingType",
       "location",
       "expiryDate",
-      "imageUrl",
     ];
 
     // Update only allowed fields
@@ -360,8 +377,29 @@ export const updateFoodListing = async (req, res) => {
 
     listing.expiryDate = expiry;
 
+    // Upload new image if provided
+    let oldImagePublicId = null;
+
+    if (req.file) {
+      const uploadResult = await uploadToCloudinary(req.file.buffer);
+
+      oldImagePublicId = listing.imagePublicId;
+
+      listing.imageUrl = uploadResult.secure_url;
+      listing.imagePublicId = uploadResult.public_id;
+    }
+
     // Save updated listing
     await listing.save();
+
+    // Delete old image after successful database update
+    if (oldImagePublicId) {
+      try {
+        await deleteFromCloudinary(oldImagePublicId);
+      } catch (imageError) {
+        console.error("Old Cloudinary image deletion failed:", imageError.message);
+      }
+    }
 
     res.status(200).json({
       message: "Food listing updated successfully",
@@ -374,9 +412,8 @@ export const updateFoodListing = async (req, res) => {
       error: error.message,
     });
   }
-};
-
-// Delete Food Listing
+}
+  // Delete Food Listing
 export const deleteFoodListing = async (req, res) => {
   try {
     // Validate Food Listing ID
@@ -398,15 +435,20 @@ export const deleteFoodListing = async (req, res) => {
     // Check farmer ownership
     if (listing.farmer.toString() !== req.user.id) {
       return res.status(403).json({
-        message: "You are not allowed to delete this listing",
+        message: "You are not authorized to delete this listing",
       });
     }
 
-    // Delete Food Listing
+    // Delete image from Cloudinary
+    if (listing.imagePublicId) {
+      await deleteFromCloudinary(listing.imagePublicId);
+    }
+
+    // Delete Food Listing from MongoDB
     await listing.deleteOne();
 
     res.status(200).json({
-      message: "Food listing deleted successfully",
+      message: "Food listing and image deleted successfully",
     });
 
   } catch (error) {
@@ -416,6 +458,32 @@ export const deleteFoodListing = async (req, res) => {
     });
   }
 };
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

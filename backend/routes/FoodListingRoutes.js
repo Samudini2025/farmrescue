@@ -1,6 +1,7 @@
 import express from "express"
 
 
+
 import {
   createFoodListing,
   getAllFoodListings,
@@ -12,11 +13,12 @@ import {
 
 import { protect } from "../middleware/authMiddleware.js"
 import { authorizeRoles } from "../middleware/roleMiddleware.js"
+import upload from "../middleware/uploadMiddleware.js"
 
 const router = express.Router();
 
 // Create Food Listing
-router.post("/", protect,authorizeRoles("farmer"), createFoodListing);
+router.post("/", protect,authorizeRoles("farmer"),upload.single("image"), createFoodListing);
 
 // Get All Food Listings
 router.get("/", getAllFoodListings);
@@ -28,9 +30,9 @@ router.get("/my-listings", protect,authorizeRoles("farmer"), getMyFoodListings);
 router.get("/:id", getFoodListingById);
 
 // Update Food Listing
-router.put("/:id", protect,authorizeRoles("farmer"), updateFoodListing);
+router.put("/:id", protect,authorizeRoles("farmer"), upload.single("image"), updateFoodListing);
 
 // Delete Food Listing
 router.delete("/:id", protect,authorizeRoles("farmer"), deleteFoodListing);
 
-export default routers;
+export default router;

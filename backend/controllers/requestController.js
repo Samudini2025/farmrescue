@@ -335,84 +335,58 @@ export const confirmCollection = async (req, res) => {
   }
 };
 
-// Confirm Food Collection (Farmer)
-export const confirmCollection = async (req, res) => {
-  try {
-    // Validate Request ID
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({
-        message: "Invalid request ID",
-      });
-    }
 
-    // Find request
-    const request = await Request.findById(req.params.id);
 
-    if (!request) {
-      return res.status(404).json({
-        message: "Request not found",
-      });
-    }
 
-    // Check farmer ownership
-    if (request.farmer.toString() !== req.user.id) {
-      return res.status(403).json({
-        message: "You are not allowed to confirm this collection",
-      });
-    }
 
-    // Check request status
-    if (request.status !== "accepted") {
-      return res.status(400).json({
-        message: "Only accepted requests can be collected",
-      });
-    }
 
-    // Find food listing
-    const listing = await FoodListing.findById(
-      request.foodListing
-    );
 
-    if (!listing) {
-      return res.status(404).json({
-        message: "Food listing not found",
-      });
-    }
 
-    // Check available quantity
-    if (listing.quantity < request.quantity) {
-      return res.status(400).json({
-        message: "Not enough food quantity available",
-      });
-    }
 
-    // Reduce available quantity
-    listing.quantity -= request.quantity;
 
-    // Update listing status
-    if (listing.quantity === 0) {
-      listing.status = "collected";
-    }
 
-    await listing.save();
 
-    // Update request status
-    request.status = "collected";
 
-    await request.save();
 
-    res.status(200).json({
-      message: "Food collection confirmed successfully",
-      request,
-    });
 
-  } catch (error) {
-    res.status(500).json({
-      message: "Failed to confirm collection",
-      error: error.message,
-    });
-  }
-};
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
