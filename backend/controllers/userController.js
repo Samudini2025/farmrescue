@@ -6,7 +6,7 @@ import jwt from "jsonwebtoken";
 // User Registration
 export const registerUser = async (req, res) => {
   try {
-    const { name, email, password, role, phone, location } = req.body;
+    const { name, email, password, role, phone, address } = req.body;
 
     // Check required fields
     if (!name || !email || !password || !role) {
@@ -34,7 +34,7 @@ export const registerUser = async (req, res) => {
       password: hashedPassword,
       role,
       phone,
-      location,
+      address,
     });
 
     // Save user to MongoDB
