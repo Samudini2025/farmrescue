@@ -80,7 +80,32 @@ export const deleteUser = async (req, res) => {
       });
     }
 
-    await user.deleteOne();
+// Delete user's food listings and related images
+    const userListings = await FoodListing.find({
+        farmer: user._id,
+    });
+
+    for (const listing of userListings) {
+        if (listing.imagePublicId) {
+        await deleteFromCloudinary(listing.imagePublicId);
+      }
+  }
+
+// Delete user's food listings
+    await FoodListing.deleteMany({
+      farmer: user._id,
+    });
+
+// Delete user's related requests
+    await Request.deleteMany({
+      $or: [
+      { buyer: user._id },
+      { farmer: user._id },
+    ],
+  });
+
+// Delete user
+await user.deleteOne();
 
     res.status(200).json({
       message: "User deleted successfully",

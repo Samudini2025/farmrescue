@@ -28,4 +28,5 @@ router.put("/:id/status", protect,authorizeRoles("farmer"), updateRequestStatus)
 
 // Confirm Food Collection (Farmer only)
 router.put("/:id/collect",protect,authorizeRoles("farmer"),confirmCollection);
+
 export default router;

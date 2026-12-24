@@ -24,10 +24,10 @@ const requestSchema = new mongoose.Schema({
     requestedQuantity: {
         type: Number,
         required: true,
-        min: 1
+        min: 0.01
     },
-
-    message: {
+    
+     message: {
         type: String,
         default: ""
     },

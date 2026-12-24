@@ -56,6 +56,20 @@ export const createFoodListing = async (req, res) => {
       });
     }
 
+    // Validate category
+if (!["Vegetables", "Fruits", "Other"].includes(category.trim())) {
+  return res.status(400).json({
+    message: "Invalid food category",
+  });
+}
+
+// Validate unit
+if (!["kg", "g", "pieces", "bundles"].includes(unit.trim())) {
+  return res.status(400).json({
+    message: "Invalid quantity unit",
+  });
+}
+
     // Validate listing type
     if (!["sale", "donation"].includes(listingType)) {
       return res.status(400).json({
@@ -342,6 +356,20 @@ export const updateFoodListing = async (req, res) => {
     }
 
     listing.price = Number(listing.price);
+
+    // Validate category
+    if (!["Vegetables", "Fruits", "Other"].includes(listing.category)) {
+         return res.status(400).json({
+        message: "Invalid food category",
+      });
+    }
+
+    // Validate unit
+    if (!["kg", "g", "pieces", "bundles"].includes(listing.unit)) {
+        return res.status(400).json({
+        message: "Invalid quantity unit",
+     });
+    }
 
     // Validate listing type
     if (!["sale", "donation"].includes(listing.listingType)) {

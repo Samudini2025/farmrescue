@@ -29,22 +29,16 @@ export const createRequest = async (req, res) => {
 
     // Validate quantity
     if (
-      !Number.isInteger(Number(quantity)) ||
-      Number(quantity) < 1
+      !Number.isFinite(Number(quantity)) ||
+      Number(quantity) <= 0
     ) {
       return res.status(400).json({
-        message: "Quantity must be a positive whole number",
-      });
-    }
-
-    // Validate message
-    if (message !== undefined && typeof message !== "string") {
-      return res.status(400).json({
-        message: "Message must be text",
-      });
-    }
-
-    // Find Food Listing
+      message: "Quantity must be a positive number",
+    });
+  }
+    
+    
+  // Find Food Listing
     const listing = await FoodListing.findById(foodListingId);
 
     if (!listing) {
@@ -86,7 +80,9 @@ export const createRequest = async (req, res) => {
       foodListing: foodListingId,
       buyer: req.user.id,
       farmer: listing.farmer,
-      quantity: Number(quantity),
+      requestedQuantity: Number(quantity),
+      requestType:
+      listing.listingType === "sale" ? "purchase" : "donation",
       message: message?.trim() || "",
     });
 
@@ -112,7 +108,7 @@ export const getMyRequests = async (req, res) => {
       buyer: req.user.id,
     })
       .populate("foodListing")
-      .populate("farmer", "name location")
+      .populate("farmer", "name address")
       .sort({ createdAt: -1 });
 
     res.status(200).json({
@@ -136,7 +132,7 @@ export const getReceivedRequests = async (req, res) => {
       farmer: req.user.id,
     })
       .populate("foodListing")
-      .populate("buyer", "name phone location")
+      .populate("buyer", "name phone address")
       .sort({ createdAt: -1 });
 
     res.status(200).json({
@@ -222,7 +218,7 @@ export const updateRequestStatus = async (req, res) => {
       });
 
       const reservedQuantity = acceptedRequests.reduce(
-        (total, item) => total + item.quantity,
+        (total, item) => total + item.requestedQuantity,
         0
       );
 
@@ -230,7 +226,7 @@ export const updateRequestStatus = async (req, res) => {
       const availableQuantity =
         listing.quantity - reservedQuantity;
 
-      if (request.quantity > availableQuantity) {
+      if (request.requestedQuantity > availableQuantity) {
         return res.status(400).json({
           message: "Not enough available quantity",
         });
@@ -285,7 +281,7 @@ export const confirmCollection = async (req, res) => {
     // Check request status
     if (request.status !== "accepted") {
       return res.status(400).json({
-        message: "Only accepted requests can be collected",
+        message: "Only accepted requests can be completed",
       });
     }
 
@@ -301,14 +297,14 @@ export const confirmCollection = async (req, res) => {
     }
 
     // Check available quantity
-    if (listing.quantity < request.quantity) {
+    if (listing.quantity < request.requestedQuantity) {
       return res.status(400).json({
         message: "Not enough food quantity available",
       });
     }
 
     // Reduce available quantity
-    listing.quantity -= request.quantity;
+   listing.quantity -= request.requestedQuantity;
 
     // Update listing status
     if (listing.quantity === 0) {
@@ -318,7 +314,7 @@ export const confirmCollection = async (req, res) => {
     await listing.save();
 
     // Update request status
-    request.status = "collected";
+    request.status = "completed";
 
     await request.save();
 
