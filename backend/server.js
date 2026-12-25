@@ -5,10 +5,14 @@ import userRoutes from "./routes/userRoutes.js"
 import foodListingRoutes from "./routes/FoodListingRoutes.js"
 import requestRoutes from "./routes/requestRoutes.js"
 import adminRoutes from "./routes/adminRoutes.js"
+import cors from "cors"
 
 dotenv.config();
 const app = express();
 const PORT = 5000
+app.use(cors({
+    origin: "http://localhost:5173"
+}));
 const MONGODB_URI = process.env.MONGODB_URI;
 
 
