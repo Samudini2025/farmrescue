@@ -40,7 +40,11 @@ function MyListings() {
   };
 
   useEffect(() => {
-    fetchMyListings();
+    const loadMyListings = async () => {
+      await fetchMyListings();
+    };
+
+    loadMyListings();
   }, []);
 
   // Delete listing

@@ -37,7 +37,11 @@ function AdminFoodListings() {
   };
 
   useEffect(() => {
-    fetchListings();
+    const loadListings = async () => {
+      await fetchListings();
+    };
+
+    loadListings();
   }, []);
 
   const handleDelete = async (listingId, title) => {

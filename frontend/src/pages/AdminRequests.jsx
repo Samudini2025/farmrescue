@@ -36,7 +36,11 @@ function AdminRequests() {
   };
 
   useEffect(() => {
-    fetchRequests();
+    const loadRequests = async () => {
+      await fetchRequests();
+    };
+
+    loadRequests();
   }, []);
 
   const filteredRequests =

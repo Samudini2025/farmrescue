@@ -29,17 +29,19 @@ import AdminUsers from "./pages/AdminUsers";
 import AdminFoodListings from "./pages/AdminFoodListings";
 import AdminRequests from "./pages/AdminRequests";
 
+// Get Stored User
+function getStoredUser() {
+  try {
+    return JSON.parse(localStorage.getItem("user") || "null");
+  } catch {
+    return null;
+  }
+}
+
 // Admin Route Protection
 function AdminRoute({ children }) {
   const token = localStorage.getItem("token");
-
-  let user = null;
-
-  try {
-    user = JSON.parse(localStorage.getItem("user") || "null");
-  } catch {
-    user = null;
-  }
+  const user = getStoredUser();
 
   if (!token || user?.role !== "admin") {
     return <Navigate to="/login" replace />;
@@ -297,7 +299,6 @@ function Layout() {
 
         <Route path="/how-it-works" element={<HowItWorks />} />
         <Route path="/about" element={<About />} />
-
       </Routes>
 
       {/* Common Footer */}

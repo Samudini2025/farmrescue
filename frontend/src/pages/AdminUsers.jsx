@@ -37,7 +37,11 @@ function AdminUsers() {
   };
 
   useEffect(() => {
-    fetchUsers();
+    const loadUsers = async () => {
+      await fetchUsers();
+    };
+
+    loadUsers();
   }, []);
 
   const handleDelete = async (userId, userName) => {

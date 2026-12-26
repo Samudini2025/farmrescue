@@ -1,6 +1,6 @@
 
-import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
 function getStoredUser() {
   try {
@@ -15,11 +15,6 @@ export default function Navbar() {
   const [user, setUser] = useState(getStoredUser);
 
   const navigate = useNavigate();
-  const location = useLocation();
-
-  useEffect(() => {
-    setUser(getStoredUser());
-  }, [location.pathname, location.key]);
 
   const closeMenu = () => {
     setMenuOpen(false);
@@ -37,10 +32,8 @@ export default function Navbar() {
 
   return (
     <nav className="relative z-20 rounded-[25px] border border-white bg-white/95 px-5 py-5 shadow-sm backdrop-blur-md md:px-10">
-
       {/* Main Navigation Row */}
       <div className="flex items-center justify-between gap-4">
-
         {/* Logo */}
         <Link
           to="/"
@@ -52,7 +45,6 @@ export default function Navbar() {
 
         {/* Desktop Navigation */}
         <div className="hidden items-center gap-7 text-[15px] font-medium lg:flex">
-
           {user?.role === "admin" ? (
             <>
               <Link to="/admin-dashboard" className={navLinkClass}>
@@ -114,7 +106,6 @@ export default function Navbar() {
               )}
             </>
           )}
-
         </div>
 
         {/* Desktop Buttons */}
@@ -154,13 +145,11 @@ export default function Navbar() {
         >
           {menuOpen ? "✕" : "☰"}
         </button>
-
       </div>
 
       {/* Mobile Navigation Menu */}
       {menuOpen && (
         <div className="mt-5 flex flex-col gap-4 border-t border-gray-100 pt-5 lg:hidden">
-
           {user?.role === "admin" ? (
             <>
               <Link to="/admin-dashboard" onClick={closeMenu} className="font-medium hover:text-[#78A64A]">
@@ -253,7 +242,6 @@ export default function Navbar() {
           </div>
         </div>
       )}
-
     </nav>
   );
 }
