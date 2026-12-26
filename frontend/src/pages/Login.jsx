@@ -31,6 +31,18 @@ function Login() {
 
       alert("Login successful!");
 
+      localStorage.setItem("token", token);
+      localStorage.setItem("user", JSON.stringify(user));
+
+      alert("Login successful!");
+      
+      /*if (user.role === "farmer") {
+        navigate("/farmer-dashboard");
+      } else if (user.role === "buyer") {
+        navigate("/buyer-dashboard");
+      } else {
+        navigate("/");
+      }*/
       navigate("/");
     
     } catch (err) {

@@ -1,14 +1,38 @@
 
 import { useState } from "react";
-import { BrowserRouter, Routes, Route, Link } from "react-router-dom"
+import { BrowserRouter, Routes, Route, Link, useNavigate } from "react-router-dom"
 
 import BrowseProduce from "./pages/BrowseProduce"
 import ProductDetails from "./pages/ProductDetails"
 import Login from "./pages/Login"
 import Register from "./pages/Register"
+import CreateListing from "./pages/CreateListing"
+import MyRequests from "./pages/MyRequests"
+import FarmerRequests from "./pages/FarmerRequests"
+import FarmerDashboard from "./pages/FarmerDashboard"
+import MyListings from "./pages/MyListings"
+import Profile from "./pages/Profile"
+import BuyerDashboard from "./pages/BuyerDashboard"
 
 function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const navigate = useNavigate();
+
+  const [user, setUser] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("user") || "null");
+    } catch {
+      return null;
+    }
+  });
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    setUser(null);
+    setMenuOpen(false);
+    navigate("/");
+  };
 
   const features = [
     {
@@ -64,10 +88,8 @@ function Home() {
 
         {/* Navigation */}
         <nav className="relative z-20 rounded-[25px] border border-white bg-white/95 px-5 py-5 shadow-sm backdrop-blur-md md:px-10">
-
           {/* Main Navigation Row */}
           <div className="flex items-center justify-between gap-4">
-
             {/* Logo */}
             <Link to="/" className="text-2xl font-bold tracking-tight md:text-3xl">
               Farm<span className="font-serif text-[#78A64A]">Rescue</span>
@@ -75,45 +97,69 @@ function Home() {
 
             {/* Desktop Navigation */}
             <div className="hidden items-center gap-7 text-[15px] font-medium lg:flex">
-              <Link
-                to="/"
-                className="border-b-2 border-[#24733B] pb-2 text-[#24733B]"
-              >
+              <Link to="/" className="transition hover:text-[#78A64A]">
                 Home
               </Link>
-
               <Link to="/browse" className="transition hover:text-[#78A64A]">
                 Browse Produce
               </Link>
 
-              <a href="#" className="transition hover:text-[#78A64A]">
-                Categories
-              </a>
+              {user?.role === "farmer" && (
+                <>
+                  <Link to="/create-listing" className="transition hover:text-[#78A64A]">
+                    Create Listing
+                  </Link>
+                  <Link to="/farmer-dashboard" className="transition hover:text-[#78A64A]">
+                    Farmer Dashboard
+                  </Link>
+                </>
+              )}
 
-              <a href="#" className="transition hover:text-[#78A64A]">
-                How It Works
-              </a>
+              {user?.role === "buyer" && (
+                <>
+                  <Link to="/buyer-dashboard" className="transition hover:text-[#78A64A]">
+                    Buyer Dashboard
+                  </Link>
+                  <Link to="/my-requests" className="transition hover:text-[#78A64A]">
+                    My Requests
+                  </Link>
+                </>
+              )}
 
-              <a href="#" className="transition hover:text-[#78A64A]">
-                About
-              </a>
+              {!user && (
+                <>
+                  <a href="#" className="transition hover:text-[#78A64A]">Categories</a>
+                  <a href="#" className="transition hover:text-[#78A64A]">How It Works</a>
+                  <a href="#" className="transition hover:text-[#78A64A]">About</a>
+                </>
+              )}
             </div>
 
             {/* Desktop Buttons */}
             <div className="hidden items-center gap-3 lg:flex">
-              <Link
-                to="/login"
-                className="rounded-full px-5 py-3 font-medium transition hover:bg-[#F0F4E7]"
-              >
-                Login
-              </Link>
-
-              <Link
-                to="/login"
-                className="rounded-full bg-[#197332] px-6 py-3 font-semibold text-white shadow-md transition hover:bg-[#125724]"
-              >
-                Get Started →
-              </Link>
+              {user ? (
+                <button
+                  onClick={handleLogout}
+                  className="rounded-full bg-[#197332] px-6 py-3 font-semibold text-white shadow-md transition hover:bg-[#125724]"
+                >
+                  Logout
+                </button>
+              ) : (
+                <>
+                  <Link
+                    to="/login"
+                    className="rounded-full px-5 py-3 font-medium transition hover:bg-[#F0F4E7]"
+                  >
+                    Login
+                  </Link>
+                  <Link
+                    to="/register"
+                    className="rounded-full bg-[#197332] px-6 py-3 font-semibold text-white shadow-md transition hover:bg-[#125724]"
+                  >
+                    Get Started →
+                  </Link>
+                </>
+              )}
             </div>
 
             {/* Mobile Menu Button */}
@@ -130,63 +176,69 @@ function Home() {
           {/* Mobile Navigation Menu */}
           {menuOpen && (
             <div className="mt-5 flex flex-col gap-4 border-t border-gray-100 pt-5 lg:hidden">
-
-              <Link
-                to="/"
-                onClick={() => setMenuOpen(false)}
-                className="font-medium hover:text-[#78A64A]"
-              >
+              <Link to="/" onClick={() => setMenuOpen(false)} className="font-medium hover:text-[#78A64A]">
                 Home
               </Link>
-
-              <Link
-                to="/browse"
-                onClick={() => setMenuOpen(false)}
-                className="font-medium hover:text-[#78A64A]"
-              >
+              <Link to="/browse" onClick={() => setMenuOpen(false)} className="font-medium hover:text-[#78A64A]">
                 Browse Produce
               </Link>
 
-              <a
-                href="#"
-                onClick={() => setMenuOpen(false)}
-                className="font-medium hover:text-[#78A64A]"
-              >
-                Categories
-              </a>
+              {user?.role === "farmer" && (
+                <>
+                  <Link to="/farmer-dashboard" onClick={() => setMenuOpen(false)} className="font-medium hover:text-[#78A64A]">
+                    Farmer Dashboard
+                  </Link>
+                  <Link to="/create-listing" onClick={() => setMenuOpen(false)} className="font-medium hover:text-[#78A64A]">
+                    Create Listing
+                  </Link>
+                </>
+              )}
 
-              <a
-                href="#"
-                onClick={() => setMenuOpen(false)}
-                className="font-medium hover:text-[#78A64A]"
-              >
-                How It Works
-              </a>
+              {user?.role === "buyer" && (
+                <>
+                  <Link to="/buyer-dashboard" onClick={() => setMenuOpen(false)} className="font-medium hover:text-[#78A64A]">
+                    Buyer Dashboard
+                  </Link>
+                  <Link to="/my-requests" onClick={() => setMenuOpen(false)} className="font-medium hover:text-[#78A64A]">
+                    My Requests
+                  </Link>
+                </>
+              )}
 
-              <a
-                href="#"
-                onClick={() => setMenuOpen(false)}
-                className="font-medium hover:text-[#78A64A]"
-              >
-                About
-              </a>
+              {!user && (
+                <>
+                  <a href="#" onClick={() => setMenuOpen(false)} className="font-medium hover:text-[#78A64A]">Categories</a>
+                  <a href="#" onClick={() => setMenuOpen(false)} className="font-medium hover:text-[#78A64A]">How It Works</a>
+                  <a href="#" onClick={() => setMenuOpen(false)} className="font-medium hover:text-[#78A64A]">About</a>
+                </>
+              )}
 
               <div className="flex flex-wrap gap-3 border-t border-gray-100 pt-4">
-                <Link
-                  to="/login"
-                  onClick={() => setMenuOpen(false)}
-                  className="rounded-full px-5 py-3 font-medium hover:bg-[#F0F4E7]"
-                >
-                  Login
-                </Link>
-
-                <Link
-                  to="/login"
-                  onClick={() => setMenuOpen(false)}
-                  className="rounded-full bg-[#197332] px-6 py-3 font-semibold text-white hover:bg-[#125724]"
-                >
-                  Get Started →
-                </Link>
+                {user ? (
+                  <button
+                    onClick={handleLogout}
+                    className="rounded-full bg-[#197332] px-6 py-3 font-semibold text-white"
+                  >
+                    Logout
+                  </button>
+                ) : (
+                  <>
+                    <Link
+                      to="/login"
+                      onClick={() => setMenuOpen(false)}
+                      className="rounded-full px-5 py-3 font-medium hover:bg-[#F0F4E7]"
+                    >
+                      Login
+                    </Link>
+                    <Link
+                      to="/register"
+                      onClick={() => setMenuOpen(false)}
+                      className="rounded-full bg-[#197332] px-6 py-3 font-semibold text-white"
+                    >
+                      Get Started →
+                    </Link>
+                  </>
+                )}
               </div>
             </div>
           )}
@@ -271,85 +323,9 @@ function Home() {
             </div>
           ))}
         </section>
-
-        {/* Featured Produce Section */}
-        <section className="px-2 py-16 md:px-6">
-          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="mb-3 font-semibold uppercase tracking-[0.2em] text-[#78A64A]">
-                Fresh from local farms
-              </p>
-
-              <h2 className="font-serif text-4xl font-bold text-[#183D32] md:text-5xl">
-                Featured Produce
-              </h2>
-
-              <p className="mt-3 text-gray-600">
-                Discover fresh harvests shared by local farmers.
-              </p>
-            </div>
-
-            <Link
-              to="/browse"
-              className="rounded-full border-2 border-[#197332] px-6 py-3 font-semibold text-[#197332] transition hover:bg-[#197332] hover:text-white"
-            >
-              Browse All →
-            </Link>
-          </div>
-
-          {/* Product Cards */}
-          <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
-            {products.map((product) => (
-              <div
-                key={product.name}
-                className="group overflow-hidden rounded-3xl border border-white bg-white/95 shadow-md transition duration-300 hover:-translate-y-2 hover:shadow-xl"
-              >
-                {/* Product Image Placeholder */}
-                <div
-                  className={`relative flex h-64 items-center justify-center ${product.color}`}
-                >
-                  <span className="text-8xl transition duration-300 group-hover:scale-110">
-                    {product.icon}
-                  </span>
-
-                  <span
-                    className={`absolute left-5 top-5 rounded-full px-4 py-2 text-xs font-bold ${
-                      product.type === "For Sale"
-                        ? "bg-[#E9F3D9] text-[#26733A]"
-                        : "bg-[#FFF0D2] text-[#A66A13]"
-                    }`}
-                  >
-                    {product.type}
-                  </span>
-                </div>
-
-                {/* Product Details */}
-                <div className="p-6">
-                  <p className="text-sm font-medium text-[#78A64A]">
-                    {product.category}
-                  </p>
-
-                  <h3 className="mt-2 text-xl font-bold text-[#183D32]">
-                    {product.name}
-                  </h3>
-
-                  <p className="mt-2 text-sm text-gray-500">
-                    Fresh harvest from local farmers
-                  </p>
-
-                  <Link
-                    to="/browse"
-                    className="mt-6 block w-full rounded-full bg-[#197332] py-3 text-center font-semibold text-white transition hover:bg-[#125724]"
-                  >
-                    View Details →
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* About FarmRescue Section */}
+        
+        
+        {/*About FarmRescue Section */}
         <section className="bg-[#F4F0E5] px-6 py-20 md:px-12 lg:px-20">
           <div className="mx-auto grid max-w-7xl items-center gap-12 md:grid-cols-2">
 
@@ -527,6 +503,13 @@ function App() {
         <Route path="/product/:id" element={<ProductDetails />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/create-listing" element={<CreateListing />} />
+        <Route path="/my-requests" element={<MyRequests />} />
+        <Route path="/farmer-requests" element={<FarmerRequests />} />
+        <Route path="/farmer-dashboard" element={<FarmerDashboard />} />
+        <Route path="/buyer-dashboard" element={<BuyerDashboard />} />
+        <Route path="/my-listings" element={<MyListings />} />
+        <Route path="/profile" element={<Profile />} />
       </Routes>
     </BrowserRouter>
   );
