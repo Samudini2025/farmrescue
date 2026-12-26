@@ -4,6 +4,7 @@ import {
   Routes,
   Route,
   Link,
+  Navigate,
   useLocation,
 } from "react-router-dom";
 
@@ -23,6 +24,29 @@ import Profile from "./pages/Profile";
 import BuyerDashboard from "./pages/BuyerDashboard";
 import HowItWorks from "./pages/HowItWorks";
 import About from "./pages/About";
+import AdminDashboard from "./pages/AdminDashboard";
+import AdminUsers from "./pages/AdminUsers";
+import AdminFoodListings from "./pages/AdminFoodListings";
+import AdminRequests from "./pages/AdminRequests";
+
+// Admin Route Protection
+function AdminRoute({ children }) {
+  const token = localStorage.getItem("token");
+
+  let user = null;
+
+  try {
+    user = JSON.parse(localStorage.getItem("user") || "null");
+  } catch {
+    user = null;
+  }
+
+  if (!token || user?.role !== "admin") {
+    return <Navigate to="/login" replace />;
+  }
+
+  return children;
+}
 
 // Home Page
 function Home() {
@@ -234,8 +258,46 @@ function Layout() {
         <Route path="/my-listings" element={<MyListings />} />
         <Route path="/profile" element={<Profile />} />
 
+        {/* Admin Protected Routes */}
+        <Route
+          path="/admin-dashboard"
+          element={
+            <AdminRoute>
+              <AdminDashboard />
+            </AdminRoute>
+          }
+        />
+
+        <Route
+          path="/admin-users"
+          element={
+            <AdminRoute>
+              <AdminUsers />
+            </AdminRoute>
+          }
+        />
+
+        <Route
+          path="/admin-food-listings"
+          element={
+            <AdminRoute>
+              <AdminFoodListings />
+            </AdminRoute>
+          }
+        />
+
+        <Route
+          path="/admin-requests"
+          element={
+            <AdminRoute>
+              <AdminRequests />
+            </AdminRoute>
+          }
+        />
+
         <Route path="/how-it-works" element={<HowItWorks />} />
         <Route path="/about" element={<About />} />
+
       </Routes>
 
       {/* Common Footer */}

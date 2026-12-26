@@ -7,6 +7,7 @@ import {
   getAllFoodListingsAdmin,
   deleteFoodListingAdmin,
   getDashboardStats,
+  getAllRequestsAdmin,
 } from "../controllers/adminController.js";
 
 import { protect } from "../middleware/authMiddleware.js";
@@ -33,5 +34,13 @@ router.delete("/users/:id", protect, authorizeRoles("admin"), deleteUser);
 router.get("/food-listings", protect, authorizeRoles("admin"), getAllFoodListingsAdmin);
 
 router.delete("/food-listings/:id", protect, authorizeRoles("admin"), deleteFoodListingAdmin);
+
+// Admin Request Management
+router.get(
+  "/requests",
+  protect,
+  authorizeRoles("admin"),
+  getAllRequestsAdmin
+);
 
 export default router;

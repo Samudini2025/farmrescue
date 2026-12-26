@@ -35,14 +35,13 @@ function Login() {
 
       alert("Login successful!");
 
-      /*if (user.role === "farmer") {
-        navigate("/farmer-dashboard");
-      } else if (user.role === "buyer") {
-        navigate("/buyer-dashboard");
+      // Redirect based on user role
+      if (user.role === "admin") {
+        navigate("/admin-dashboard");
       } else {
         navigate("/");
-      }*/
-      navigate("/");
+        }
+      
 
     } catch (err) {
       console.log("LOGIN ERROR:", err);

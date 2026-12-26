@@ -4,6 +4,7 @@ import FoodListing from "../models/FoodListing.js"
 import Request from "../models/Request.js"
 import { deleteFromCloudinary } from "../utils/cloudinaryUpload.js"
 
+
 // Get All Users (Admin)
 export const getAllUsers = async (req, res) => {
   try {
@@ -222,3 +223,24 @@ export const getDashboardStats = async (req, res) => {
   }
 };
 
+// Get All Requests (Admin)
+export const getAllRequestsAdmin = async (req, res) => {
+  try {
+    const requests = await Request.find()
+      .populate("buyer", "name email phone")
+      .populate("farmer", "name email phone")
+      .populate("foodListing", "title category price unit listingType")
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      message: "All requests retrieved successfully",
+      totalRequests: requests.length,
+      requests,
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: "Failed to retrieve requests",
+      error: error.message,
+    });
+  }
+};
