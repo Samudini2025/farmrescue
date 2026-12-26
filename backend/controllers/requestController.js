@@ -3,87 +3,72 @@ import Request from "../models/Request.js"
 import FoodListing from "../models/FoodListing.js"
 import mongoose from "mongoose"
 
-
 // Create Food Request
 export const createRequest = async (req, res) => {
   try {
     const { foodListingId, quantity, message } = req.body;
 
-    // Check required fields
-    if (
-      !foodListingId ||
-      quantity === undefined ||
-      quantity === null
-    ) {
+    if (!foodListingId || quantity === undefined || quantity === null) {
       return res.status(400).json({
         message: "Food listing and quantity are required",
       });
     }
 
-    // Validate Food Listing ID
     if (!mongoose.isValidObjectId(foodListingId)) {
       return res.status(400).json({
         message: "Invalid food listing ID",
       });
     }
 
-    // Validate quantity
-    if (
-      !Number.isFinite(Number(quantity)) ||
-      Number(quantity) <= 0
-    ) {
+    if (!Number.isFinite(Number(quantity)) || Number(quantity) <= 0) {
       return res.status(400).json({
-      message: "Quantity must be a positive number",
-    });
-  }
-    
-    
-  // Find Food Listing
+        message: "Quantity must be a positive number",
+      });
+    }
+
     const listing = await FoodListing.findById(foodListingId);
 
-    if (!listing) {
+    if (!listing || listing.isDeleted) {
       return res.status(404).json({
         message: "Food listing not found",
       });
     }
 
-    // Check listing availability
     if (listing.status !== "available") {
       return res.status(400).json({
         message: "This food listing is not available",
       });
     }
 
-    // Check expiry date
     if (new Date(listing.expiryDate) < new Date()) {
       return res.status(400).json({
         message: "This food listing has expired",
       });
     }
 
-    // Check requested quantity
     if (Number(quantity) > listing.quantity) {
       return res.status(400).json({
         message: "Requested quantity exceeds available quantity",
       });
     }
 
-    // Prevent farmer from requesting own listing
     if (listing.farmer.toString() === req.user.id) {
       return res.status(403).json({
         message: "You cannot request your own food listing",
       });
     }
 
-    // Create new request
     const newRequest = new Request({
       foodListing: foodListingId,
       buyer: req.user.id,
       farmer: listing.farmer,
       requestedQuantity: Number(quantity),
-      requestType:
-      listing.listingType === "sale" ? "purchase" : "donation",
+      requestType: listing.listingType === "sale" ? "purchase" : "donation",
       message: message?.trim() || "",
+
+      // Payment will be selected after farmer approval
+      paymentMethod: "not_required",
+      paymentStatus: "not_required",
     });
 
     await newRequest.save();
@@ -101,19 +86,38 @@ export const createRequest = async (req, res) => {
   }
 };
 
+
 // Get My Requests (Buyer)
 export const getMyRequests = async (req, res) => {
   try {
     const requests = await Request.find({
       buyer: req.user.id,
     })
-      .populate("foodListing")
+      .populate({
+        path: "foodListing",
+        select: "title category price unit listingType imageUrl location expiryDate isDeleted",
+      })
       .populate("farmer", "name address")
       .sort({ createdAt: -1 });
 
+    const updatedRequests = requests.map((request) => {
+      const requestData = request.toObject();
+
+      if (
+        !requestData.foodListing ||
+        requestData.foodListing.isDeleted
+      ) {
+        requestData.listingUnavailable = true;
+      } else {
+        requestData.listingUnavailable = false;
+      }
+
+      return requestData;
+    });
+
     res.status(200).json({
       message: "Your requests retrieved successfully",
-      requests,
+      requests: updatedRequests,
     });
 
   } catch (error) {
@@ -123,6 +127,7 @@ export const getMyRequests = async (req, res) => {
     });
   }
 };
+
 
 
 // Get Received Requests (Farmer)
@@ -147,7 +152,6 @@ export const getReceivedRequests = async (req, res) => {
     });
   }
 };
-
 
 
 // Update Request Status (Farmer)
@@ -198,7 +202,7 @@ export const updateRequestStatus = async (req, res) => {
         request.foodListing
       );
 
-      if (!listing || listing.status !== "available") {
+      if (!listing || listing.isDeleted || listing.status !== "available") {
         return res.status(400).json({
           message: "Food listing is not available",
         });
@@ -236,6 +240,15 @@ export const updateRequestStatus = async (req, res) => {
     // Update request status
     request.status = status;
 
+    // Update payment status
+    if (status === "accepted" && request.requestType === "purchase") {
+      request.paymentStatus = "pending";
+      request.paymentMethod = "not_required";
+    } else {
+      request.paymentStatus = "not_required";
+      request.paymentMethod = "not_required";
+    }
+
     await request.save();
 
     res.status(200).json({
@@ -252,7 +265,7 @@ export const updateRequestStatus = async (req, res) => {
 };
 
 
-// Confirm Food Collection (Farmer)
+// Confirm Payment & Food Collection (Farmer)
 export const confirmCollection = async (req, res) => {
   try {
     // Validate Request ID
@@ -285,12 +298,27 @@ export const confirmCollection = async (req, res) => {
       });
     }
 
+    // Check payment for sale requests
+    if (request.requestType === "purchase") {
+      if (request.paymentMethod !== "cash_on_collection") {
+        return res.status(400).json({
+          message: "Buyer must select Cash on Collection",
+        });
+      }
+
+      if (request.paymentStatus !== "pending") {
+        return res.status(400).json({
+          message: "Payment is not in a valid pending state",
+        });
+      }
+    }
+
     // Find food listing
     const listing = await FoodListing.findById(
       request.foodListing
     );
 
-    if (!listing) {
+    if (!listing || listing.isDeleted) {
       return res.status(404).json({
         message: "Food listing not found",
       });
@@ -304,7 +332,7 @@ export const confirmCollection = async (req, res) => {
     }
 
     // Reduce available quantity
-   listing.quantity -= request.requestedQuantity;
+    listing.quantity -= request.requestedQuantity;
 
     // Update listing status
     if (listing.quantity === 0) {
@@ -313,23 +341,110 @@ export const confirmCollection = async (req, res) => {
 
     await listing.save();
 
+    // Update payment status
+    if (request.requestType === "purchase") {
+      request.paymentStatus = "paid";
+    }
+
     // Update request status
-    request.status = "completed";
+    request.status = "collected";
 
     await request.save();
 
     res.status(200).json({
-      message: "Food collection confirmed successfully",
+      message: "Payment and food collection confirmed successfully",
       request,
     });
 
   } catch (error) {
     res.status(500).json({
-      message: "Failed to confirm collection",
+      message: "Failed to confirm payment and collection",
       error: error.message,
     });
   }
 };
+
+
+// Select Payment Method (Buyer)
+export const selectPaymentMethod = async (req, res) => {
+  try {
+    const { paymentMethod } = req.body;
+
+    // Validate Request ID
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        message: "Invalid request ID",
+      });
+    }
+
+    // Validate payment method
+    const allowedMethods = [
+      "cash_on_collection",
+      "bank_transfer",
+    ];
+
+    if (!allowedMethods.includes(paymentMethod)) {
+      return res.status(400).json({
+        message: "Please select a valid payment method",
+      });
+    }
+
+    // Find request
+    const request = await Request.findById(req.params.id);
+
+    if (!request) {
+      return res.status(404).json({
+        message: "Request not found",
+      });
+    }
+
+    // Check buyer ownership
+    if (request.buyer.toString() !== req.user.id) {
+      return res.status(403).json({
+        message: "You are not allowed to update this request",
+      });
+    }
+
+    // Only accepted requests can select payment
+    if (request.status !== "accepted") {
+      return res.status(400).json({
+        message: "Payment method can only be selected for accepted requests",
+      });
+    }
+
+    // Donations do not require payment
+    if (request.requestType !== "purchase") {
+      return res.status(400).json({
+        message: "Payment is not required for donation requests",
+      });
+    }
+
+    // Do not allow payment method changes after payment
+    if (request.paymentStatus === "paid") {
+      return res.status(400).json({
+        message: "Payment has already been completed",
+      });
+    }
+
+    // Save payment method
+    request.paymentMethod = paymentMethod;
+    request.paymentStatus = "pending";
+
+    await request.save();
+
+    res.status(200).json({
+      message: "Payment method selected successfully",
+      request,
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      message: "Failed to select payment method",
+      error: error.message,
+    });
+  }
+};
+
 
 
 

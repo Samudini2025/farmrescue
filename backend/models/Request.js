@@ -38,6 +38,18 @@ const requestSchema = new mongoose.Schema({
         required: true
     },
 
+    paymentMethod: {
+    type: String,
+    enum: ["cash_on_collection", "bank_transfer", "not_required"],
+    default: "not_required"
+},
+
+    paymentStatus: {
+        type: String,
+        enum: ["pending", "paid", "not_required"],
+        default: "not_required"
+    },
+
     status: {
         type: String,
         enum: ["pending", "accepted", "rejected", "cancelled", "completed"],

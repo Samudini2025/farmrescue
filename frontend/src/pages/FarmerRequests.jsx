@@ -1,5 +1,6 @@
 
 import { useState, useEffect } from "react";
+
 import API from "../api/axios";
 
 function FarmerRequests() {
@@ -7,10 +8,33 @@ function FarmerRequests() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [actionLoading, setActionLoading] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
 
   // Get received requests
+  const fetchRequests = async () => {
+    const token = localStorage.getItem("token");
+
+    try {
+      const response = await API.get("/requests/received", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      setRequests(response.data.requests || []);
+    } catch (err) {
+      console.log("FARMER REQUESTS ERROR:", err.response?.data || err);
+
+      setError(
+        err.response?.data?.message ||
+          "Failed to load received requests."
+      );
+    }
+  };
+
+  // Initial request loading
   useEffect(() => {
-    const fetchRequests = async () => {
+    const checkFarmerAndFetch = async () => {
       const token = localStorage.getItem("token");
       const user = JSON.parse(localStorage.getItem("user") || "null");
 
@@ -20,26 +44,11 @@ function FarmerRequests() {
         return;
       }
 
-      try {
-        const response = await API.get("/requests/received", {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        setRequests(response.data.requests || []);
-      } catch (err) {
-        console.log("FARMER REQUESTS ERROR:", err.response?.data || err);
-
-        setError(
-          err.response?.data?.message || "Failed to load received requests."
-        );
-      } finally {
-        setLoading(false);
-      }
+      await fetchRequests();
+      setLoading(false);
     };
 
-    fetchRequests();
+    checkFarmerAndFetch();
   }, []);
 
   // Accept or reject request
@@ -50,7 +59,7 @@ function FarmerRequests() {
     setActionLoading(requestId);
 
     try {
-      const response = await API.put(
+      await API.put(
         `/requests/${requestId}/status`,
         { status },
         {
@@ -60,76 +69,138 @@ function FarmerRequests() {
         }
       );
 
-      setRequests((previousRequests) =>
-        previousRequests.map((request) =>
-          request._id === requestId
-            ? { ...request, ...response.data.request }
-            : request
-        )
-      );
+      await fetchRequests();
     } catch (err) {
       console.log("UPDATE REQUEST ERROR:", err.response?.data || err);
 
       setError(
-        err.response?.data?.message || "Failed to update request status."
+        err.response?.data?.message ||
+          "Failed to update request status."
       );
     } finally {
       setActionLoading("");
     }
   };
 
-  // Confirm collection
-  const handleCollection = async (requestId) => {
-    const token = localStorage.getItem("token");
+  
+  // Confirm Payment & Collection
+const handleCollection = async (requestId) => {
+  const token = localStorage.getItem("token");
 
-    setError("");
-    setActionLoading(requestId);
+  setError("");
+  setSuccessMessage("");
+  setActionLoading(requestId);
 
-    try {
-      const response = await API.put(
-        `/requests/${requestId}/collect`,
-        {},
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
+  try {
+    const response = await API.put(
+      `/requests/${requestId}/collect`,
+      {},
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
 
-      setRequests((previousRequests) =>
-        previousRequests.map((request) =>
-          request._id === requestId
-            ? { ...request, ...response.data.request }
-            : request
-        )
-      );
+    // Refresh requests from database
+    const updatedResponse = await API.get("/requests/received", {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
 
-      alert("Collection confirmed successfully!");
-    } catch (err) {
-      console.log("COLLECTION ERROR:", err.response?.data || err);
+    setRequests(updatedResponse.data.requests || []);
 
-      setError(
-        err.response?.data?.message || "Failed to confirm collection."
-      );
-    } finally {
-      setActionLoading("");
-    }
-  };
+    setSuccessMessage(
+      response.data.message ||
+      "Payment and food collection confirmed successfully!"
+    );
 
-  // Status styles
+  } catch (err) {
+    console.log("COLLECTION ERROR:", err.response?.data || err);
+
+    setError(
+      err.response?.data?.message ||
+      "Failed to confirm payment and collection."
+    );
+  } finally {
+    setActionLoading("");
+  }
+};
+
+  // Request status styles
   const getStatusStyle = (status) => {
     switch (status?.toLowerCase()) {
       case "accepted":
         return "bg-green-100 text-green-700";
+
       case "rejected":
         return "bg-red-100 text-red-700";
+
       case "collected":
+      case "completed":
         return "bg-blue-100 text-blue-700";
+
+      case "cancelled":
+        return "bg-gray-100 text-gray-700";
+
       default:
         return "bg-yellow-100 text-yellow-700";
     }
   };
 
+  // Payment method labels
+  const getPaymentMethod = (method) => {
+    switch (method) {
+      case "cash_on_collection":
+        return "Cash on Collection";
+
+      case "bank_transfer":
+        return "Bank Transfer";
+
+      case "not_required":
+        return "No Payment Required";
+
+      default:
+        return "Not available";
+    }
+  };
+
+  // Payment status labels
+  const getPaymentStatus = (status) => {
+    switch (status) {
+      case "paid":
+        return "Paid";
+
+      case "pending":
+        return "Pending";
+
+      case "not_required":
+        return "Not Required";
+
+      default:
+        return "Not available";
+    }
+  };
+
+  // Payment status styles
+  const getPaymentStatusStyle = (status) => {
+    switch (status) {
+      case "paid":
+        return "bg-green-100 text-green-700";
+
+      case "pending":
+        return "bg-yellow-100 text-yellow-700";
+
+      case "not_required":
+        return "bg-gray-100 text-gray-600";
+
+      default:
+        return "bg-gray-100 text-gray-600";
+    }
+  };
+
+  // Loading screen
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#FAF9F0]">
@@ -144,6 +215,7 @@ function FarmerRequests() {
     <div className="min-h-screen bg-[#FAF9F0] px-4 py-10">
       <div className="mx-auto max-w-6xl">
 
+        {/* Page Heading */}
         <h1 className="text-3xl font-bold text-[#183D32]">
           Buyer Requests
         </h1>
@@ -152,12 +224,21 @@ function FarmerRequests() {
           Manage produce requests received from buyers.
         </p>
 
+        {/* Error Message */}
         {error && (
           <p className="mt-6 rounded-lg bg-red-50 p-4 text-sm text-red-600">
             {error}
           </p>
         )}
 
+        {/* Success Message */}
+        {successMessage && (
+             <div className="mt-6 rounded-xl border border-green-200 bg-green-50 p-4 text-sm font-semibold text-green-700">
+            {successMessage}
+            </div>
+        )}
+
+        {/* Empty State */}
         {!error && requests.length === 0 && (
           <div className="mt-10 rounded-2xl bg-white p-10 text-center shadow-sm">
             <h2 className="text-xl font-semibold text-gray-800">
@@ -170,11 +251,16 @@ function FarmerRequests() {
           </div>
         )}
 
+        {/* Request Cards */}
         <div className="mt-8 grid gap-6 md:grid-cols-2">
-
           {requests.map((request) => {
             const product = request.foodListing || {};
             const buyer = request.buyer || {};
+
+            // Correctly get request status
+            const requestStatus = (
+              request.status || ""
+            ).toLowerCase();
 
             return (
               <div
@@ -236,6 +322,32 @@ function FarmerRequests() {
                   </p>
                 </div>
 
+                {/* Payment Details */}
+                <div className="mt-5 rounded-xl bg-[#FAF9F0] p-4">
+                  <h3 className="font-bold text-[#183D32]">
+                    Payment Details
+                  </h3>
+
+                  <p className="mt-3 text-sm text-gray-600">
+                    <strong>Payment Method:</strong>{" "}
+                    {getPaymentMethod(request.paymentMethod)}
+                  </p>
+
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm font-semibold text-gray-600">
+                      Payment Status
+                    </span>
+
+                    <span
+                      className={`rounded-full px-3 py-1.5 text-xs font-semibold ${getPaymentStatusStyle(
+                        request.paymentStatus
+                      )}`}
+                    >
+                      {getPaymentStatus(request.paymentStatus)}
+                    </span>
+                  </div>
+                </div>
+
                 {/* Request Status */}
                 <div className="mt-5 flex items-center justify-between gap-3 border-t border-gray-100 pt-4">
                   <span className="font-semibold text-gray-700">
@@ -244,17 +356,18 @@ function FarmerRequests() {
 
                   <span
                     className={`rounded-full px-4 py-2 text-sm font-semibold capitalize ${getStatusStyle(
-                      request.status
+                      requestStatus
                     )}`}
                   >
-                    {request.status || "Pending"}
+                    {requestStatus || "Pending"}
                   </span>
                 </div>
 
                 {/* Action Buttons */}
                 <div className="mt-5 flex flex-wrap gap-3">
 
-                  {request.status === "pending" && (
+                  {/* Pending Request */}
+                  {requestStatus === "pending" && (
                     <>
                       <button
                         onClick={() =>
@@ -280,35 +393,63 @@ function FarmerRequests() {
                     </>
                   )}
 
-                  {request.status === "accepted" && (
-                    <button
-                      onClick={() => handleCollection(request._id)}
-                      disabled={actionLoading === request._id}
-                      className="w-full rounded-lg bg-blue-700 px-4 py-3 font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
-                    >
-                      {actionLoading === request._id
-                        ? "Please wait..."
-                        : "Confirm Collection"}
-                    </button>
-                  )}
+                  {/* Accepted Sale Request */}
+                  {requestStatus === "accepted" &&
+                    request.requestType === "purchase" &&
+                    request.paymentMethod === "cash_on_collection" && (
+                      <button
+                        onClick={() => handleCollection(request._id)}
+                        disabled={actionLoading === request._id}
+                        className="w-full rounded-lg bg-green-700 px-4 py-3 font-semibold text-white hover:bg-green-800 disabled:opacity-50"
+                      >
+                        {actionLoading === request._id
+                          ? "Please wait..."
+                          : "Confirm Payment & Collection"}
+                      </button>
+                    )}
 
-                  {request.status === "rejected" && (
+                  {/* Waiting for Payment Method */}
+                  {requestStatus === "accepted" &&
+                    request.requestType === "purchase" &&
+                    request.paymentMethod !== "cash_on_collection" && (
+                      <p className="w-full rounded-lg bg-yellow-50 p-3 text-sm text-yellow-700">
+                        Waiting for buyer to select Cash on Collection.
+                      </p>
+                    )}
+
+                  {/* Accepted Donation Request */}
+                  {requestStatus === "accepted" &&
+                    request.requestType === "donation" && (
+                      <button
+                        onClick={() => handleCollection(request._id)}
+                        disabled={actionLoading === request._id}
+                        className="w-full rounded-lg bg-blue-700 px-4 py-3 font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+                      >
+                        {actionLoading === request._id
+                          ? "Please wait..."
+                          : "Confirm Collection"}
+                      </button>
+                    )}
+
+                  {/* Rejected Request */}
+                  {requestStatus === "rejected" && (
                     <p className="text-sm text-red-600">
                       This request was rejected.
                     </p>
                   )}
 
-                  {request.status === "collected" && (
+                  {/* Collected Request */}
+                  {requestStatus === "collected" && (
                     <p className="text-sm font-semibold text-blue-700">
-                      Produce collection completed.
+                      {request.requestType === "purchase"
+                        ? "Payment received and produce collected successfully."
+                        : "Donation collection completed."}
                     </p>
                   )}
-
                 </div>
               </div>
             );
           })}
-
         </div>
       </div>
     </div>

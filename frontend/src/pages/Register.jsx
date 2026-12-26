@@ -45,7 +45,15 @@ function Register() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF9F0] flex items-center justify-center px-4 py-10">
+    <div
+      className="min-h-screen bg-[#FAF9F0] flex items-center justify-center px-4 py-10"
+      style={{
+        backgroundImage: "url('/bg-image.jpg')",
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        backgroundRepeat: "no-repeat",
+      }}
+    >
       <div className="w-full max-w-lg bg-white rounded-3xl shadow-lg p-8 sm:p-10">
 
         <Link to="/" className="text-2xl font-bold text-[#183D32]">

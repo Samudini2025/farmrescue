@@ -68,6 +68,11 @@ const foodListingSchema = new mongoose.Schema({
         default: "available"
     },
 
+    isDeleted: {
+        type: Boolean,
+         default: false
+    },
+
     farmer: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "User",

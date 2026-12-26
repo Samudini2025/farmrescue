@@ -42,7 +42,15 @@ function Profile() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#FAF9F0]">
+      <div
+        className="flex min-h-screen items-center justify-center bg-[#FAF9F0]"
+        style={{
+          backgroundImage: "url('/bg-image.jpg')",
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          backgroundRepeat: "no-repeat",
+        }}
+      >
         <p className="text-lg text-gray-600">Loading your profile...</p>
       </div>
     );
@@ -50,7 +58,15 @@ function Profile() {
 
   if (error) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#FAF9F0] px-4">
+      <div
+        className="flex min-h-screen flex-col items-center justify-center bg-[#FAF9F0] px-4"
+        style={{
+          backgroundImage: "url('/bg-image.jpg')",
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          backgroundRepeat: "no-repeat",
+        }}
+      >
         <p className="text-red-600">{error}</p>
 
         <Link
@@ -64,7 +80,15 @@ function Profile() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF9F0] px-4 py-10">
+    <div
+      className="min-h-screen bg-[#FAF9F0] px-4 py-10"
+      style={{
+        backgroundImage: "url('/bg-image.jpg')",
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        backgroundRepeat: "no-repeat",
+      }}
+    >
       <div className="mx-auto max-w-3xl">
 
         {/* Heading */}

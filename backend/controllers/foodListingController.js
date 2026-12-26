@@ -3,6 +3,7 @@ import FoodListing from "../models/FoodListing.js";
 import uploadToCloudinary, {
   deleteFromCloudinary,
 } from "../utils/cloudinaryUpload.js";
+import Request from "../models/Request.js";
 
 // Create Food Listing
 export const createFoodListing = async (req, res) => {
@@ -146,12 +147,17 @@ if (!["kg", "g", "pieces", "bundles"].includes(unit.trim())) {
 export const getAllFoodListings = async (req, res) => {
   try {
     const { search, category, location, listingType } = req.query;
+
     // Pagination values
     const page = Math.max(1, parseInt(req.query.page) || 1);
     const limit = Math.min(50, Math.max(1, parseInt(req.query.limit) || 10));
     const skip = (page - 1) * limit;
-    // Default filter: Show only available listings
-    const filter = {status: "available",};
+
+    // Default filter: Show only available and non-deleted listings
+    const filter = {
+      status: "available",
+      isDeleted: false,
+    };
 
     // Search by food name
     if (search?.trim()) {
@@ -189,7 +195,7 @@ export const getAllFoodListings = async (req, res) => {
     // Get total number of matching listings
     const totalListings = await FoodListing.countDocuments(filter);
 
-
+    // Get food listings
     const listings = await FoodListing.find(filter)
       .populate("farmer", "name address")
       .sort({ createdAt: -1 })
@@ -214,14 +220,16 @@ export const getAllFoodListings = async (req, res) => {
   }
 };
 
+
 // Get My Food Listings
 export const getMyFoodListings = async (req, res) => {
   try {
     const listings = await FoodListing.find({
       farmer: req.user.id,
+      isDeleted: false,
     })
-    .populate("farmer", "name email phone address")
-    .sort({ createdAt: -1 });
+      .populate("farmer", "name email phone address")
+      .sort({ createdAt: -1 });
 
     res.status(200).json({
       message: "Your food listings retrieved successfully",
@@ -235,6 +243,7 @@ export const getMyFoodListings = async (req, res) => {
     });
   }
 };
+
 
 // Get Food Listing By ID
 export const getFoodListingById = async (req, res) => {
@@ -441,7 +450,8 @@ export const updateFoodListing = async (req, res) => {
     });
   }
 }
-  // Delete Food Listing
+
+// Delete Food Listing (Soft Delete)
 export const deleteFoodListing = async (req, res) => {
   try {
     // Validate Food Listing ID
@@ -454,7 +464,7 @@ export const deleteFoodListing = async (req, res) => {
     // Find Food Listing
     const listing = await FoodListing.findById(req.params.id);
 
-    if (!listing) {
+    if (!listing || listing.isDeleted) {
       return res.status(404).json({
         message: "Food listing not found",
       });
@@ -467,16 +477,12 @@ export const deleteFoodListing = async (req, res) => {
       });
     }
 
-    // Delete image from Cloudinary
-    if (listing.imagePublicId) {
-      await deleteFromCloudinary(listing.imagePublicId);
-    }
-
-    // Delete Food Listing from MongoDB
-    await listing.deleteOne();
+    // Soft Delete Food Listing
+    listing.isDeleted = true;
+    await listing.save();
 
     res.status(200).json({
-      message: "Food listing and image deleted successfully",
+      message: "Food listing deleted successfully. Request history preserved.",
     });
 
   } catch (error) {
@@ -486,23 +492,6 @@ export const deleteFoodListing = async (req, res) => {
     });
   }
 };
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 

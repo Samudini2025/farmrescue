@@ -1,3 +1,4 @@
+
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import API from "../api/axios"
@@ -29,66 +30,71 @@ function CreateListing() {
   };
 
   const handleSubmit = async (e) => {
-  e.preventDefault();
+    e.preventDefault();
 
-  setError("");
+    setError("");
 
-  const token = localStorage.getItem("token");
-  const user = JSON.parse(localStorage.getItem("user") || "null");
+    const token = localStorage.getItem("token");
+    const user = JSON.parse(localStorage.getItem("user") || "null");
 
-  if (!token) {
-    setError("Please login before creating a listing.");
-    return;
-  }
+    if (!token) {
+      setError("Please login before creating a listing.");
+      return;
+    }
 
-  if (user?.role !== "farmer") {
-    setError("Only farmers can create food listings.");
-    return;
-  }
+    if (user?.role !== "farmer") {
+      setError("Only farmers can create food listings.");
+      return;
+    }
 
-  if (!image) {
-    setError("Please select a produce image.");
-    return;
-  }
+    if (!image) {
+      setError("Please select a produce image.");
+      return;
+    }
 
-  setLoading(true);
+    setLoading(true);
 
-  try {
-    const data = new FormData();
+    try {
+      const data = new FormData();
 
-    Object.entries(formData).forEach(([key, value]) => {
-      data.append(key, value);
-    });
+      Object.entries(formData).forEach(([key, value]) => {
+        data.append(key, value);
+      });
 
-    data.append("image", image);
+      data.append("image", image);
 
-    await API.post("/food-listings", data, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
+      await API.post("/food-listings", data, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
-    alert("Food listing created successfully!");
+      alert("Food listing created successfully!");
 
-    navigate("/browse");
+      navigate("/browse");
 
-  } catch (err) {
-    console.log("CREATE LISTING ERROR:", err.response?.data || err);
+    } catch (err) {
+      console.log("CREATE LISTING ERROR:", err.response?.data || err);
 
-    setError(
-      err.response?.data?.message ||
-      "Failed to create listing. Please try again."
-    );
-  } finally {
-    setLoading(false);
-  }
-};
-  
-  
-  
+      setError(
+        err.response?.data?.message ||
+        "Failed to create listing. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-[#FAF9F0] px-4 py-12">
+    <div
+      className="min-h-screen bg-[#FAF9F0] px-4 py-12"
+      style={{
+        backgroundImage: "url('/bg-image.jpg')",
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        backgroundRepeat: "no-repeat",
+      }}
+    >
       <div className="mx-auto max-w-3xl">
         <div className="mb-8 text-center">
           <p className="font-semibold text-green-700">FARMRESCUE</p>
@@ -249,16 +255,17 @@ function CreateListing() {
 
           {error && (
             <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
-            {error}
+              {error}
             </p>
-            )}
+          )}
 
-          <button type="submit" 
-            disabled={loading} 
-            className="w-full rounded-lg bg-[#197332] py-3 font-semibold text-white transition hover:bg-[#183D32] disabled:cursor-not-allowed disabled:opacity-60">
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-lg bg-[#197332] py-3 font-semibold text-white transition hover:bg-[#183D32] disabled:cursor-not-allowed disabled:opacity-60"
+          >
             {loading ? "Creating Listing..." : "Create Listing"}
-        </button>
-          
+          </button>
         </form>
       </div>
     </div>

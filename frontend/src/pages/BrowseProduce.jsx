@@ -50,25 +50,10 @@ function BrowseProduce() {
 
   return (
     <div className="min-h-screen bg-[#FAF9F0]">
-      {/* Header */}
-      <header className="bg-white px-6 py-5 shadow-sm">
-        <div className="mx-auto flex max-w-7xl items-center justify-between">
-          <Link to="/" className="text-2xl font-bold text-[#197332]">
-            🌿 FarmRescue
-          </Link>
-
-          <Link
-            to="/"
-            className="font-medium text-[#183D32] hover:text-[#197332]"
-          >
-            ← Back to Home
-          </Link>
-        </div>
-      </header>
 
       {/* Page Heading */}
-      <section className="px-6 py-12 text-center">
-        <p className="mb-3 font-semibold text-[#71966B]">
+      <section className="px-6 pb-10 pt-12 text-center">
+        <p className="mb-3 font-semibold tracking-widest text-[#71966B]">
           FRESH FROM LOCAL FARMERS
         </p>
 
@@ -85,6 +70,7 @@ function BrowseProduce() {
       {/* Search and Filters */}
       <section className="mx-auto max-w-7xl px-6 pb-8">
         <div className="grid gap-4 rounded-2xl bg-white p-5 shadow-sm md:grid-cols-3">
+
           <input
             type="text"
             placeholder="Search produce..."
@@ -115,11 +101,13 @@ function BrowseProduce() {
             <option value="Kandy">Kandy</option>
             <option value="Colombo">Colombo</option>
           </select>
+
         </div>
       </section>
 
       {/* Products */}
       <section className="mx-auto max-w-7xl px-6 pb-16">
+
         <div className="mb-6 flex items-center justify-between">
           <h2 className="text-2xl font-bold text-[#183D32]">
             Available Produce
@@ -148,11 +136,13 @@ function BrowseProduce() {
         {!loading && !error && (
           <>
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+
               {filteredProducts.map((product) => (
                 <div
                   key={product._id}
                   className="overflow-hidden rounded-2xl bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
                 >
+
                   {/* Product Image */}
                   <div className="h-48 overflow-hidden bg-[#F4F0E5]">
                     {product.imageUrl ? (
@@ -169,6 +159,7 @@ function BrowseProduce() {
                   </div>
 
                   <div className="p-5">
+
                     {/* Category and Listing Type */}
                     <div className="mb-3 flex items-center justify-between gap-2">
                       <span className="rounded-full bg-[#EAF3E8] px-3 py-1 text-xs font-semibold text-[#197332]">
@@ -214,9 +205,11 @@ function BrowseProduce() {
                         View Details →
                       </Link>
                     </div>
+
                   </div>
                 </div>
               ))}
+
             </div>
 
             {/* No Products */}
@@ -225,14 +218,11 @@ function BrowseProduce() {
                 No produce found. Try another search.
               </p>
             )}
+
           </>
         )}
-      </section>
 
-      {/* Footer */}
-      <footer className="bg-[#183D32] px-6 py-6 text-center text-sm text-white">
-        © 2026 FarmRescue. Growing Together, Reducing Waste.
-      </footer>
+      </section>
     </div>
   );
 }
